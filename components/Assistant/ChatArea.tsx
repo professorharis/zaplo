@@ -1297,13 +1297,13 @@ export function ChatArea({
         </div>
       )}
 
-      {/* Scrollable messages area */}
       <div className="flex-1 min-h-0 relative">
+        {/* Scrollable messages area: extends full height so text scrolls under both header & input box */}
         <div ref={scrollContainerRef} className="absolute inset-0 overflow-y-auto scyra-scroll">
           {switchingHistory ? (
             <ChatSwitchSkeleton />
           ) : (
-            <div className="px-3 sm:px-5 pt-[calc(4rem+env(safe-area-inset-top))] sm:pt-[calc(68px+env(safe-area-inset-top))] pb-6">
+            <div className="px-3 sm:px-5 pt-[calc(4rem+env(safe-area-inset-top))] sm:pt-[calc(68px+env(safe-area-inset-top))] pb-36 sm:pb-40">
               <div className="max-w-3xl mx-auto space-y-5 sm:space-y-6">
                 {messages.map((turn, i) =>
                   turn.role === 'user' ? (
@@ -1341,18 +1341,23 @@ export function ChatArea({
             </div>
           )}
         </div>
-      </div>
 
-      {/* Clean input footer without blur/gradient */}
-      <div className="flex-shrink-0 bg-[#FCFCFC] px-3 sm:px-5 md:px-6 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <div className="w-full max-w-3xl mx-auto">
-          {chatInput ? <ChatAreaInputBox {...chatInput} /> : inputBox}
-          {inputError && <p className="text-[13px] text-red-500 mt-2 ml-3 font-medium">{inputError}</p>}
-          {(showDisclaimer || !isMobile) && (
-            <p className="text-center text-[12px] text-stone-400 mt-2" style={{ fontFamily: FONT_BODY }}>
-              {isGuest ? 'Log in to save this chat. ' : ''}AI can make mistakes. Double-check important information.
-            </p>
-          )}
+        {/* Floating input box: expanded slightly wider than text, with blur only at the bottom area underneath */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-2 sm:px-3.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          {/* Bottom frosted blur strip: starts behind the input box (no blur above it) and blurs text scrolling at the bottom */}
+          <div
+            aria-hidden
+            className="absolute inset-x-0 top-6 bottom-0 bg-[#FCFCFC]/65 backdrop-blur-md backdrop-saturate-150 supports-[backdrop-filter]:bg-[#FCFCFC]/50"
+          />
+          <div className="relative z-10 pointer-events-auto w-full max-w-[788px] mx-auto">
+            {chatInput ? <ChatAreaInputBox {...chatInput} /> : inputBox}
+            {inputError && <p className="text-[13px] text-red-500 mt-2 ml-3 font-medium">{inputError}</p>}
+            {(showDisclaimer || !isMobile) && (
+              <p className="text-center text-[12px] text-stone-400 mt-2" style={{ fontFamily: FONT_BODY }}>
+                {isGuest ? 'Log in to save this chat. ' : ''}AI can make mistakes. Double-check important information.
+              </p>
+            )}
+          </div>
         </div>
       </div>
     </div>
