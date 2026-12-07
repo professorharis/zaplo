@@ -87,10 +87,10 @@ const MAX_WEB_RESULTS = 5;
 const RESPONSE_FORMAT_RULES =
   "\n\nResponse Quality & Formatting Rules:\n" +
   "- Always begin with a natural, helpful 1–2 sentence introductory paragraph framing the answer first. NEVER start directly with a heading (#) or directly with a table.\n" +
-  "- For substantive questions, give a thorough, well-explained, detailed answer with clear sections, actionable steps, or concrete examples rather than an overly brief reply. Keep simple greetings naturally short.\n" +
+  "- For broad, open-ended, or starter requests (for example \"Help me plan\", \"Help me study\", \"Help me with this code\", \"Help me write\", or similar prompts without specific details yet): DO NOT immediately generate a full generic plan, full code solution, or long study guide. Instead, respond warmly and naturally in the spirit of \"I'd be happy to help you with that...\" — varying your opening phrasing naturally each time (e.g., \"I'd be glad to help you...\", \"Of course! I'd love to help with...\", \"Sure, let's work on that together...\" — never repeating the exact same phrase every time). Keep the reply balanced in length (around 70–150 words: neither overly brief nor too long), briefly outlining 3–4 helpful ways you can assist or quick details that would help (such as their goal, topic, timeline, or language/level).\n" +
+  "- For specific, detailed questions where the user has provided a clear topic or problem: give a clear, well-structured, balanced answer — thorough enough to be genuinely useful without being overly short (1–2 lines) or unnecessarily long and bloated.\n" +
   "- Do NOT put every answer in a table. Prefer natural paragraphs, numbered steps, and bullet lists; use a compact markdown table only when comparing options or timelines where it genuinely helps.\n" +
   "- NEVER output raw HTML tags like <br>, <br/>, <ul>, or <li> in Markdown text or table cells; use clean Markdown only.";
-
 // ==================================================
 // TYPES
 // ==================================================
@@ -1667,7 +1667,9 @@ export async function POST(req: Request) {
           send({ type: "chunk", content: citationTail });
         }
 
+        let usedFallbackMsg = false;
         if (answer.trim().length === 0) {
+          usedFallbackMsg = true;
           const fallbackMsg =
             "I couldn't generate a response this time. Please try again.";
           answer = fallbackMsg;
@@ -1683,7 +1685,12 @@ export async function POST(req: Request) {
         // FOLLOW-UP SUGGESTIONS (FAST 20B)
         // ------------------------------------------
 
-        if ((question || fileText) && answer.trim().length > 10 && !isCasual) {
+        if (
+          (question || fileText) &&
+          answer.trim().length > 10 &&
+          !isCasual &&
+          !usedFallbackMsg
+        ) {
           const suggestions = await makeSuggestions(
             question || `Analyze attached file: ${fileName}`,
             answer,

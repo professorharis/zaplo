@@ -1574,7 +1574,7 @@ export const MainArea: React.FC<{ initial?: InitialMessage }> = ({ initial }) =>
             hasStartedConversation ? 'bg-[#FCFCFC]' : 'zaplo-sky-soft'
           }`}
         >
-          {headerBar}
+          {!hasStartedConversation && headerBar}
 
           {!hasStartedConversation ? (
             <div className="flex-1 min-h-0 flex flex-col items-center justify-between sm:justify-center px-3 sm:px-6 pt-2 pb-[max(0.85rem,env(safe-area-inset-bottom))]">
@@ -1639,6 +1639,7 @@ export const MainArea: React.FC<{ initial?: InitialMessage }> = ({ initial }) =>
             </div>
           ) : (
             <ChatArea
+              header={headerBar}
               messages={messages}
               switchingHistory={switchingHistory}
               scrollContainerRef={scrollContainerRef}

@@ -833,7 +833,7 @@ export function ChatHeaderActions({ title = 'New chat', pinned = false, isMobile
 
 export function ChatHeader({ title = 'New chat', pinned = false, isMobile = false, onToggleSidebar, onShare, onNewChat, onRename, onPin, onDelete, onOpenDocument, onOpenPresentation }: ChatAreaHeaderProps) {
   return (
-    <header className="h-12 sm:h-13 px-2.5 sm:px-4 flex items-center justify-between gap-2 bg-[#FCFCFC]/90 backdrop-blur-sm border-b border-black/[0.04] flex-shrink-0 z-20">
+    <header className="h-12 sm:h-13 px-2.5 sm:px-4 flex items-center justify-between gap-2 flex-shrink-0">
       <div className="flex items-center gap-1.5 min-w-0">
         {onToggleSidebar && (
           <IconTooltip label="Open menu" side="bottom" align="left">
@@ -961,44 +961,23 @@ export function StatusLine({ steps }: { steps: HudStep[] }) {
   );
 }
 
-export function ThinkingBlock({ thinking, thinkingLabel, steps, hasSearch, active, durationMs }: { thinking?: string; thinkingLabel?: string; steps?: HudStep[] | string[]; hasSearch?: boolean; active: boolean; durationMs?: number }) {
-  const [open, setOpen] = useState(false);
-  const [elapsedSec, setElapsedSec] = useState(0);
+/** Live "Thinking" status shown only while the AI works. No "Thought for…" summary and no expandable body. */
+export function ThinkingBlock({ thinkingLabel, steps, active }: { thinking?: string; thinkingLabel?: string; steps?: HudStep[] | string[]; hasSearch?: boolean; active: boolean; durationMs?: number }) {
+  if (!active) return null;
 
-  useEffect(() => {
-    if (!active) return;
-    const start = Date.now();
-    const id = setInterval(() => setElapsedSec(Math.max(1, Math.floor((Date.now() - start) / 1000))), 1000);
-    return () => clearInterval(id);
-  }, [active]);
-
-  const normalizedSteps: HudStep[] = useMemo(() => (steps ?? []).map((s) => (typeof s === 'string' ? { label: s, kind: 'think' as const } : s)).filter((s) => Boolean(s.label?.trim())), [steps]);
-  const finalSec = durationMs ? Math.max(1, Math.round(durationMs / 1000)) : elapsedSec;
-  const latestStep = normalizedSteps.length > 0 ? normalizedSteps[normalizedSteps.length - 1].label : '';
-  const hasThinking = Boolean(thinking?.trim() || thinkingLabel);
-  const headline = active
-    ? stripEllipsis(thinkingLabel || latestStep || 'Thinking')
-    : hasThinking
-      ? `Thought for ${finalSec > 0 ? `${finalSec}s` : 'a moment'}`
-      : stripEllipsis(latestStep || '');
-  const hasBody = Boolean(thinking?.trim() || normalizedSteps.length > 0);
-  if (!headline && !hasBody) return null;
+  const normalizedSteps: HudStep[] = (steps ?? [])
+    .map((s) => (typeof s === 'string' ? { label: s, kind: 'think' as const } : s))
+    .filter((s) => Boolean(s.label?.trim()));
+  const last = normalizedSteps.length > 0 ? normalizedSteps[normalizedSteps.length - 1] : undefined;
+  const headline = stripEllipsis(thinkingLabel || last?.label || 'Thinking');
+  const { fontFamily, dir } = getMessageTypography(headline);
+  const showGlobe = !thinkingLabel && last?.kind === 'search';
 
   return (
-    <div className="my-0.5 max-w-full sm:max-w-[92%]">
+    <div className="my-0.5 max-w-full sm:max-w-[92%] flex items-center gap-2 py-1" role="status">
       <style>{STATUS_CSS}</style>
-      <button type="button" onClick={() => hasBody && setOpen((o) => !o)} className={`inline-flex items-center gap-2 text-left text-[13.5px] py-1 px-1.5 -ml-1.5 rounded-lg transition-colors ${hasBody ? 'hover:bg-stone-100/80 cursor-pointer' : 'cursor-default'}`}>
-        {hasSearch && !hasThinking ? <Globe className="w-[14px] h-[14px] text-stone-500 flex-shrink-0" strokeWidth={1.8} /> : !active ? <span className="w-1.5 h-1.5 rounded-full bg-stone-400 flex-shrink-0" /> : null}
-        {headline && <span className={`font-medium truncate max-w-[68vw] sm:max-w-[460px] ${active ? 'zaplo-shimmer' : 'text-stone-500'}`}>{headline}</span>}
-        {active && elapsedSec > 0 && <span className="text-[12.5px] text-stone-400 tabular-nums flex-shrink-0">{elapsedSec}s</span>}
-        {hasBody && <ChevronRight className={`w-3.5 h-3.5 text-stone-400 flex-shrink-0 transition-transform duration-150 ${open ? 'rotate-90' : ''}`} />}
-      </button>
-      {open && hasBody && (
-        <div className="mt-1.5 ml-1 pl-3 border-l border-stone-200 space-y-1.5 text-[13px] leading-relaxed text-stone-500 animate-[scyraFadeIn_0.15s_ease-out]">
-          {normalizedSteps.length > 0 && <ul className="space-y-1">{normalizedSteps.map((s, idx) => <li key={idx} className="flex items-center gap-2 text-stone-500">{s.kind === 'search' && <Globe className="w-3.5 h-3.5 text-stone-400 flex-shrink-0" strokeWidth={1.7} />}<span>{s.label}</span></li>)}</ul>}
-          {thinking?.trim() && <div className="whitespace-pre-wrap break-words text-stone-500">{thinking.trim()}</div>}
-        </div>
-      )}
+      {showGlobe && <Globe className="w-[15px] h-[15px] text-stone-500 flex-shrink-0" strokeWidth={1.8} />}
+      <span key={headline} dir={dir} className="zaplo-shimmer break-words text-[14px] sm:text-[15px] font-medium" style={{ fontFamily }}>{headline}</span>
     </div>
   );
 }
@@ -1127,7 +1106,7 @@ export function FollowUpAiBubble({ content, suggestions, suggestionStyle = 'plai
   const hasSteps = cleanSteps.length > 0;
   const isWorking = streaming && !hasVisibleText;
   const hasSearch = Boolean(sources?.length) || cleanSteps.some((s) => s.kind === 'search');
-  const showActivity = hasThinking || (!isWorking && (hasSteps || hasSearch));
+  const showActivity = isWorking && hasThinking && !thinkingDone;
 
   if (!hasVisibleText && !streaming && !error) return null;
 
@@ -1146,7 +1125,7 @@ export function FollowUpAiBubble({ content, suggestions, suggestionStyle = 'plai
       )}
       {error && <ChatErrorCard error={error} onRetry={onRetry} />}
       {!streaming && sources && sources.length > 0 && !error && <SourcesBar sources={sources} />}
-      {!streaming && !error && suggestions && suggestions.length > 0 && <SuggestionContext.Provider value={onSuggestionClick ?? null}><SuggestBlock text={suggestions.join('\n')} variant={suggestionStyle} /></SuggestionContext.Provider>}
+      {!streaming && !error && hasVisibleText && suggestions && suggestions.length > 0 && <SuggestionContext.Provider value={onSuggestionClick ?? null}><SuggestBlock text={suggestions.join('\n')} variant={suggestionStyle} /></SuggestionContext.Provider>}
       {!streaming && !error && <ResponseActions getCopyText={getCopyText} onRetry={onRetry || (() => {})} onFeedback={onFeedback} />}
     </div>
   );
@@ -1197,7 +1176,7 @@ export function DeleteConfirmModal({ title = 'Delete this conversation?', descri
 
 export function ChatSwitchSkeleton() {
   return (
-    <div className="px-4 sm:px-5 pt-6 pb-6 animate-pulse">
+    <div className="px-4 sm:px-5 pt-20 pb-6 animate-pulse">
       <div className="max-w-3xl mx-auto space-y-6">
         <div className="flex justify-end"><div className="h-14 w-2/3 max-w-sm bg-stone-200/70 rounded-2xl rounded-tr-sm" /></div>
         <div className="space-y-3"><div className="h-5 w-1/3 bg-stone-200/70 rounded" /><div className="h-3.5 w-full bg-stone-200/60 rounded" /><div className="h-3.5 w-5/6 bg-stone-200/60 rounded" /><div className="h-3.5 w-2/3 bg-stone-200/60 rounded" /></div>
@@ -1311,13 +1290,20 @@ export function ChatArea({
 }) {
   return (
     <div className="flex-1 min-h-0 flex flex-col relative overflow-hidden bg-[#FCFCFC]">
-      {header ?? (headerProps ? <ChatHeader {...headerProps} isMobile={headerProps.isMobile ?? isMobile} /> : null)}
+      {/* Blurred glass header: chat text scrolls and blurs underneath it */}
+      {(header || headerProps) && (
+        <div className="absolute top-0 inset-x-0 z-30 bg-[#FCFCFC]/60 backdrop-blur-xl backdrop-saturate-150 supports-[backdrop-filter]:bg-[#FCFCFC]/45 border-b border-black/[0.04]">
+          {header ?? (headerProps ? <ChatHeader {...headerProps} isMobile={headerProps.isMobile ?? isMobile} /> : null)}
+        </div>
+      )}
+
+      {/* Scrollable messages area */}
       <div className="flex-1 min-h-0 relative">
         <div ref={scrollContainerRef} className="absolute inset-0 overflow-y-auto scyra-scroll">
           {switchingHistory ? (
             <ChatSwitchSkeleton />
           ) : (
-            <div className="px-3 sm:px-5 pt-2 pb-40 sm:pb-44">
+            <div className="px-3 sm:px-5 pt-[calc(4rem+env(safe-area-inset-top))] sm:pt-[calc(68px+env(safe-area-inset-top))] pb-6">
               <div className="max-w-3xl mx-auto space-y-5 sm:space-y-6">
                 {messages.map((turn, i) =>
                   turn.role === 'user' ? (
@@ -1335,7 +1321,7 @@ export function ChatArea({
                     <FollowUpAiBubble
                       key={i}
                       content={turn.content}
-                      suggestions={turn.suggestions}
+                      suggestions={i === messages.length - 1 && !turn.error ? turn.suggestions : undefined}
                       suggestionStyle={turn.suggestionStyle}
                       streaming={turn.streaming || false}
                       steps={turn.steps}
@@ -1355,20 +1341,18 @@ export function ChatArea({
             </div>
           )}
         </div>
+      </div>
 
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20">
-          <div aria-hidden className="absolute inset-0 backdrop-blur-md bg-gradient-to-t from-[#FCFCFC]/95 via-[#FCFCFC]/80 to-transparent" style={{ WebkitMaskImage: 'linear-gradient(to top, black 68%, transparent 100%)', maskImage: 'linear-gradient(to top, black 68%, transparent 100%)' }} />
-          <div className="relative px-3 sm:px-5 md:px-6 pt-6 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-            <div className="pointer-events-auto w-full max-w-3xl mx-auto">
-              {chatInput ? <ChatAreaInputBox {...chatInput} /> : inputBox}
-              {inputError && <p className="text-[13px] text-red-500 mt-2 ml-3 font-medium">{inputError}</p>}
-              {(showDisclaimer || !isMobile) && (
-                <p className="text-center text-[12px] text-stone-400 mt-2" style={{ fontFamily: FONT_BODY }}>
-                  {isGuest ? 'Log in to save this chat. ' : ''}AI can make mistakes. Double-check important information.
-                </p>
-              )}
-            </div>
-          </div>
+      {/* Clean input footer without blur/gradient */}
+      <div className="flex-shrink-0 bg-[#FCFCFC] px-3 sm:px-5 md:px-6 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="w-full max-w-3xl mx-auto">
+          {chatInput ? <ChatAreaInputBox {...chatInput} /> : inputBox}
+          {inputError && <p className="text-[13px] text-red-500 mt-2 ml-3 font-medium">{inputError}</p>}
+          {(showDisclaimer || !isMobile) && (
+            <p className="text-center text-[12px] text-stone-400 mt-2" style={{ fontFamily: FONT_BODY }}>
+              {isGuest ? 'Log in to save this chat. ' : ''}AI can make mistakes. Double-check important information.
+            </p>
+          )}
         </div>
       </div>
     </div>
