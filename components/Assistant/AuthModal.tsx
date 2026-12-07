@@ -1,11 +1,34 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowRight, Eye, EyeOff, Mail, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { ZaploLogo } from './Brand';
 import { FONT_BODY, FONT_HEADING } from './types';
 
 export type AuthMode = 'login' | 'signup';
+
+const EMAIL_RE = /^\S+@\S+\.\S+$/;
+const MIN_PASSWORD_LENGTH = 6;
+
+const INPUT_CLASS =
+  'w-full bg-white border border-stone-300 rounded-xl py-3 text-[16px] sm:text-[14.5px] text-stone-900 placeholder:text-stone-400 outline-none focus:border-stone-500 focus:ring-2 focus:ring-stone-900/5 transition-all';
+
+// Mobile: sheet slides up from the bottom. Desktop: fades in at the center.
+const MODAL_CSS = `
+  @keyframes zaploSheetUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+  @keyframes zaploModalFade {
+    from { opacity: 0; transform: scale(0.98); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .zaplo-auth-sheet { animation: zaploSheetUp 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+  @media (min-width: 640px) {
+    .zaplo-auth-sheet { animation: zaploModalFade 0.18s ease-out; }
+  }
+`;
 
 function GoogleIcon() {
   return (
@@ -18,9 +41,31 @@ function GoogleIcon() {
   );
 }
 
+function Spinner() {
+  return (
+    <svg className="animate-spin h-5 w-5 text-white" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+      <path
+        className="opacity-75"
+        fill="currentColor"
+        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+      />
+    </svg>
+  );
+}
+
+/** Maps a thrown error to a message the user can act on. */
+function toErrorMessage(err: unknown): string {
+  const message = err instanceof Error ? err.message : '';
+  if (/failed to fetch|network/i.test(message)) {
+    return 'Cannot reach the server. Check your internet connection and try again.';
+  }
+  return 'Something went wrong. Please try again.';
+}
+
 /**
- * One window for both Login and Sign up. Opens on top of the chat screen
- * (sidebar stays visible behind the dimmed backdrop).
+ * Login / Sign up window.
+ * Mobile: bottom sheet. Desktop: centered dialog.
  */
 export function AuthModal({
   open,
@@ -30,7 +75,7 @@ export function AuthModal({
 }: {
   open: boolean;
   mode: AuthMode;
-  onModeChange: (m: AuthMode) => void;
+  onModeChange: (mode: AuthMode) => void;
   onClose: () => void;
 }) {
   const [email, setEmail] = useState('');
@@ -40,36 +85,44 @@ export function AuthModal({
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
-  const emailRef = useRef<HTMLInputElement>(null);
 
   const isSignup = mode === 'signup';
+  const busy = loading || googleLoading;
 
-  // Reset the form every time the window opens.
+  // Fresh form every time the window opens.
   useEffect(() => {
-    if (open) {
-      setEmail('');
-      setPassword('');
-      setShowPassword(false);
-      setError('');
-      setInfo('');
-      setLoading(false);
-      setGoogleLoading(false);
-    }
+    if (!open) return;
+    setEmail('');
+    setPassword('');
+    setShowPassword(false);
+    setError('');
+    setInfo('');
+    setLoading(false);
+    setGoogleLoading(false);
   }, [open]);
 
-  // Clear messages when switching between Login / Sign up.
+  // Switching between Login and Sign up clears old messages.
   useEffect(() => {
     setError('');
     setInfo('');
   }, [mode]);
 
+  // Close on Escape and lock page scroll while open.
   useEffect(() => {
     if (!open) return;
-    const handler = (e: KeyboardEvent) => {
+
+    const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
+    const previousOverflow = document.body.style.overflow;
+
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [open, onClose]);
 
   if (!open) return null;
@@ -78,13 +131,16 @@ export function AuthModal({
     setError('');
     setInfo('');
     setGoogleLoading(true);
-    const { error: oauthError } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: `${window.location.origin}/` },
-    });
-    // On success the browser redirects to Google, so only errors come back here.
-    if (oauthError) {
-      setError(oauthError.message);
+
+    try {
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: `${window.location.origin}/` },
+      });
+      if (oauthError) throw oauthError;
+      // On success the browser redirects to Google, so the loading state stays on.
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : toErrorMessage(err));
       setGoogleLoading(false);
     }
   };
@@ -94,12 +150,12 @@ export function AuthModal({
     setError('');
     setInfo('');
 
-    if (!email || !/^\S+@\S+\.\S+$/.test(email)) {
+    if (!EMAIL_RE.test(email)) {
       setError('Enter a valid email to continue.');
       return;
     }
-    if (!password || password.length < 6) {
-      setError('Password must be at least 6 characters.');
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
       return;
     }
 
@@ -114,7 +170,6 @@ export function AuthModal({
         if (signUpError) {
           setError(signUpError.message);
         } else if (data.session) {
-          // Email confirmation is off → already signed in.
           onClose();
         } else {
           setInfo('Account created! Check your email to confirm, then log in.');
@@ -124,45 +179,43 @@ export function AuthModal({
         if (signInError) {
           setError(signInError.message);
         } else {
-          // MainArea's onAuthStateChange picks up the new session.
           onClose();
         }
       }
-    } catch {
-      setError('Something went wrong. Please try again.');
+    } catch (err) {
+      setError(toErrorMessage(err));
     } finally {
       setLoading(false);
     }
   };
 
-  const inputCls =
-    'w-full bg-white border border-stone-300 rounded-xl py-3 text-[16px] sm:text-[14.5px] text-stone-900 placeholder:text-stone-400 outline-none focus:border-stone-500 focus:ring-2 focus:ring-stone-900/5 transition-all';
-
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center px-4 py-6 overflow-y-auto">
-      <div className="absolute inset-0 bg-stone-900/40 backdrop-blur-[2px]" onClick={onClose} />
+    <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center sm:px-4 sm:py-6">
+      <style>{MODAL_CSS}</style>
+
+      <div className="absolute inset-0 bg-stone-900/40 backdrop-blur-[2px]" onClick={onClose} aria-hidden />
 
       <div
         role="dialog"
         aria-modal="true"
         aria-label={isSignup ? 'Sign up' : 'Log in'}
-        className="relative z-10 w-full max-w-[400px] bg-white rounded-3xl border border-black/5 shadow-[0_12px_60px_rgba(0,0,0,0.22)] p-6 sm:p-8 animate-[scyraFadeIn_0.18s_ease-out]"
+        className="zaplo-auth-sheet relative z-10 w-full sm:max-w-[400px] max-h-[92dvh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl border border-black/5 shadow-[0_-8px_40px_rgba(0,0,0,0.18)] sm:shadow-[0_12px_60px_rgba(0,0,0,0.22)] px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-8"
         style={{ fontFamily: FONT_BODY }}
       >
+        {/* Drag handle: mobile only */}
+        <div className="sm:hidden mx-auto mb-4 h-1 w-10 rounded-full bg-stone-300" aria-hidden />
+
         <button
+          type="button"
           onClick={onClose}
-          title="Close"
-          className="absolute top-4 right-4 p-1.5 rounded-full text-stone-400 hover:bg-stone-100 hover:text-stone-700 transition-colors"
+          aria-label="Close"
+          className="absolute top-3.5 right-4 sm:top-4 p-1.5 rounded-full text-stone-400 hover:bg-stone-100 hover:text-stone-700 transition-colors"
         >
           <X className="w-4 h-4" />
         </button>
 
-        <div className="flex flex-col items-center text-center">
-          <img
-            src="/logo.png"
-            alt="Scyra"
-            className="w-11 h-11 rounded-full object-contain"
-          />
+        <header className="flex flex-col items-center text-center">
+          <ZaploLogo className="w-11 h-11" />
           <h2
             className="mt-4 text-[22px] font-semibold tracking-tight text-stone-900"
             style={{ fontFamily: FONT_HEADING }}
@@ -171,18 +224,18 @@ export function AuthModal({
           </h2>
           <p className="mt-1 text-[13.5px] text-stone-500">
             {isSignup
-              ? 'Save your scans and chats. No credit card required.'
-              : 'Log in to see your saved scans and chats.'}
+              ? 'Save your chats and pick up where you left off.'
+              : 'Log in to see your saved chats.'}
           </p>
-        </div>
+        </header>
 
         {error && (
-          <div className="mt-5 bg-red-50 border border-red-100 rounded-xl px-3 py-2.5 text-[12.5px] text-red-700">
+          <div role="alert" className="mt-5 bg-red-50 border border-red-100 rounded-xl px-3 py-2.5 text-[12.5px] text-red-700">
             {error}
           </div>
         )}
         {info && (
-          <div className="mt-5 bg-emerald-50 border border-emerald-100 rounded-xl px-3 py-2.5 text-[12.5px] text-emerald-800">
+          <div role="status" className="mt-5 bg-emerald-50 border border-emerald-100 rounded-xl px-3 py-2.5 text-[12.5px] text-emerald-800">
             {info}
           </div>
         )}
@@ -190,7 +243,7 @@ export function AuthModal({
         <button
           type="button"
           onClick={handleGoogle}
-          disabled={googleLoading || loading}
+          disabled={busy}
           className="mt-6 w-full flex items-center justify-center gap-3 bg-white border border-stone-300 text-stone-900 font-medium py-3 rounded-xl hover:bg-stone-50 active:scale-[0.99] disabled:opacity-60 transition-all text-[14.5px]"
         >
           <GoogleIcon />
@@ -207,13 +260,14 @@ export function AuthModal({
           <div className="relative">
             <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" strokeWidth={1.6} />
             <input
-              ref={emailRef}
               type="email"
               autoComplete="email"
+              inputMode="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className={`${inputCls} pl-10 pr-4`}
+              aria-label="Email"
+              className={`${INPUT_CLASS} pl-10 pr-4`}
             />
           </div>
 
@@ -224,12 +278,13 @@ export function AuthModal({
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder={isSignup ? 'Create a password' : 'Password'}
-              className={`${inputCls} pl-4 pr-11`}
+              aria-label="Password"
+              className={`${INPUT_CLASS} pl-4 pr-11`}
             />
             <button
               type="button"
               onClick={() => setShowPassword((s) => !s)}
-              title={showPassword ? 'Hide password' : 'Show password'}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
               className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors"
             >
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -238,14 +293,11 @@ export function AuthModal({
 
           <button
             type="submit"
-            disabled={loading || googleLoading}
-            className="w-full flex items-center justify-center gap-2 bg-stone-900 hover:bg-stone-700 disabled:opacity-60 text-white font-medium py-3 rounded-xl transition-all active:scale-[0.99] text-[14.5px]"
+            disabled={busy}
+            className="w-full flex items-center justify-center gap-2 bg-[#3B6BF5] hover:bg-[#2F5BE0] disabled:opacity-60 text-white font-medium py-3 rounded-xl transition-all active:scale-[0.99] text-[14.5px]"
           >
             {loading ? (
-              <svg className="animate-spin h-5 w-5 text-white" viewBox="0 0 24 24" fill="none">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-              </svg>
+              <Spinner />
             ) : (
               <>
                 <span>{isSignup ? 'Sign up with email' : 'Log in with email'}</span>
@@ -260,7 +312,7 @@ export function AuthModal({
           <button
             type="button"
             onClick={() => onModeChange(isSignup ? 'login' : 'signup')}
-            className="font-medium text-stone-900 underline underline-offset-2 hover:text-[#C65B39] transition-colors"
+            className="font-medium text-stone-900 underline underline-offset-2 hover:text-[#3B6BF5] transition-colors"
           >
             {isSignup ? 'Log in' : 'Sign up'}
           </button>

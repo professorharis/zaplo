@@ -1,7 +1,7 @@
+
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Fraunces, Inter } from "next/font/google";
 import "./globals.css";
-import { ScanResultProvider } from '@/context/ScanResultContext';
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -12,7 +12,6 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
 });
-
 
 const fraunces = Fraunces({
   variable: "--font-heading",
@@ -29,44 +28,56 @@ const interBody = Inter({
   display: "swap",
 });
 
-const SITE_NAME = "Custos AI";
+const SITE_NAME = "Zaplo AI";
+
 const SITE_DESCRIPTION =
-  "Custos AI is an AI-powered security assistant that scans emails, SMS messages, links and text for scams and phishing, and explains the risk in plain language with clear next steps.";
+  "Zaplo AI is your personal AI assistant for writing, learning, coding, research, brainstorming, and everyday productivity.";
 
 export const metadata: Metadata = {
- 
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://https://getcustos.vercel.app"),
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL ?? "https://getcustos.vercel.app"
+  ),
+
   title: {
-    default: "Custos AI — Scam & Phishing Detection",
-    template: "%s | Custos AI",
+    default: "Zaplo AI — Your Personal AI Assistant",
+    template: "%s | Zaplo AI",
   },
+
   description: SITE_DESCRIPTION,
+
   applicationName: SITE_NAME,
+
   keywords: [
     "Custos AI",
-    "scam detector",
-    "phishing detection",
-    "email scam checker",
-    "SMS scam checker",
-    "link safety checker",
-    "cybersecurity",
-    "AI security assistant",
+    "AI assistant",
+    "personal AI assistant",
+    "AI chatbot",
+    "AI productivity assistant",
+    "AI writing assistant",
+    "AI coding assistant",
+    "AI research assistant",
+    "AI learning assistant",
+    "intelligent assistant",
   ],
+
   authors: [{ name: SITE_NAME }],
   creator: SITE_NAME,
+
   icons: {
     icon: "/logo.png",
     apple: "/logo.png",
   },
+
   openGraph: {
     type: "website",
     siteName: SITE_NAME,
-    title: "Custos AI — Scam & Phishing Detection",
+    title: "Zaplo AI — Your Personal AI Assistant",
     description: SITE_DESCRIPTION,
   },
+
   twitter: {
     card: "summary_large_image",
-    title: "Custos AI — Scam & Phishing Detection",
+    title: "Zaplo AI — Your Personal AI Assistant",
     description: SITE_DESCRIPTION,
   },
 };
@@ -82,9 +93,7 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} ${interBody.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <ScanResultProvider>
-          {children}
-        </ScanResultProvider>
+        {children}
       </body>
     </html>
   );

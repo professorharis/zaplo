@@ -1,5 +1,5 @@
 {
-  "name": "custos.ai",
+  "name": "zaplo.ai",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -22,9 +22,12 @@
     "html2canvas-pro": "^2.4.5",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.7",
+    "jsqr": "^1.4.0",
     "jszip": "^3.10.1",
     "lucide-react": "^1.21.0",
+    "mammoth": "^1.13.0",
     "next": "16.2.4",
+    "pdfjs-dist": "^6.4.299",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "react-dropzone": "^15.0.0",

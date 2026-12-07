@@ -1,26 +1,221 @@
 @import "tailwindcss";
 
+/* ── Zaplo AI design tokens ─────────────────────────────────────────── */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --zp-bg: #f7f8fb;
+  --zp-surface: #ffffff;
+  --zp-sunken: #f0f1f6;
+  --zp-line: #e4e6ee;
+  --zp-ink: #12141c;
+  --zp-muted: #5f6577;
+  --zp-faint: #7a8094;
+  --zp-accent: #4f46e5;
+  --zp-accent-ink: #ffffff;
+  --zp-accent-soft: #eef0ff;
+  --zp-danger: #c2352b;
+  --zp-shadow: 0 1px 2px rgba(18, 20, 28, 0.04), 0 10px 32px -14px rgba(18, 20, 28, 0.14);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+:root[data-theme="dark"] {
+  --zp-bg: #0d0f15;
+  --zp-surface: #151822;
+  --zp-sunken: #1b1f2b;
+  --zp-line: #262b3a;
+  --zp-ink: #eceef5;
+  --zp-muted: #a3a9ba;
+  --zp-faint: #7f869a;
+  --zp-accent: #8b8cf8;
+  --zp-accent-ink: #0d0f15;
+  --zp-accent-soft: #1e2140;
+  --zp-danger: #f08a80;
+  --zp-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 32px -14px rgba(0, 0, 0, 0.6);
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  :root:not([data-theme="light"]):not([data-theme="dark"]) {
+    --zp-bg: #0d0f15;
+    --zp-surface: #151822;
+    --zp-sunken: #1b1f2b;
+    --zp-line: #262b3a;
+    --zp-ink: #eceef5;
+    --zp-muted: #a3a9ba;
+    --zp-faint: #7f869a;
+    --zp-accent: #8b8cf8;
+    --zp-accent-ink: #0d0f15;
+    --zp-accent-soft: #1e2140;
+    --zp-danger: #f08a80;
+    --zp-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 32px -14px rgba(0, 0, 0, 0.6);
   }
 }
 
+@theme inline {
+  --color-background: var(--zp-bg);
+  --color-foreground: var(--zp-ink);
+  --color-zp-bg: var(--zp-bg);
+  --color-zp-surface: var(--zp-surface);
+  --color-zp-sunken: var(--zp-sunken);
+  --color-zp-line: var(--zp-line);
+  --color-zp-ink: var(--zp-ink);
+  --color-zp-muted: var(--zp-muted);
+  --color-zp-faint: var(--zp-faint);
+  --color-zp-accent: var(--zp-accent);
+  --color-zp-accent-ink: var(--zp-accent-ink);
+  --color-zp-accent-soft: var(--zp-accent-soft);
+  --color-zp-danger: var(--zp-danger);
+  --shadow-zp: var(--zp-shadow);
+  --font-sans: var(--font-body), var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-heading), Georgia, serif;
+}
+
+html {
+  color-scheme: light dark;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--zp-bg);
+  color: var(--zp-ink);
+  font-family: var(--font-body), system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── The orb: the one memorable element ─────────────────────────────── */
+.zp-orb {
+  position: relative;
+  display: inline-block;
+  animation: zp-breathe 7s ease-in-out infinite;
+}
+.zp-orb-halo {
+  position: absolute;
+  inset: -34%;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.32) 0%, rgba(34, 211, 238, 0.12) 45%, transparent 70%);
+  filter: blur(14px);
+}
+.zp-orb-core {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background:
+    radial-gradient(circle at 30% 26%, rgba(255, 255, 255, 0.95) 0, rgba(255, 255, 255, 0) 34%),
+    radial-gradient(circle at 72% 78%, rgba(34, 211, 238, 0.85) 0, rgba(34, 211, 238, 0) 58%),
+    linear-gradient(145deg, #6366f1 10%, #8b5cf6 55%, #4338ca 100%);
+  box-shadow: inset -6px -10px 22px rgba(30, 27, 120, 0.35), 0 12px 30px -10px rgba(79, 70, 229, 0.55);
+}
+@keyframes zp-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.045);
+  }
+}
+
+/* single entrance moment on the landing page */
+.zp-rise {
+  animation: zp-rise 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes zp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.zp-dot {
+  animation: zp-dot 1.2s ease-in-out infinite;
+}
+@keyframes zp-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zp-orb,
+  .zp-rise,
+  .zp-dot {
+    animation: none;
+  }
+}
+
+/* ── Dark mode for the chat app ─────────────────────────────────────────
+   Components use Tailwind colour utilities, so dark mode swaps the colour
+   variables. useSettings adds the "dark" class on <html>. */
+html.dark {
+  --color-white: #181b22;
+
+  --color-stone-50: #1c1f27;  --color-slate-50: #1c1f27;  --color-gray-50: #1c1f27;
+  --color-stone-100: #232732; --color-slate-100: #232732; --color-gray-100: #232732;
+  --color-stone-200: #2e3340; --color-slate-200: #2e3340; --color-gray-200: #2e3340;
+  --color-stone-300: #454b5a; --color-slate-300: #454b5a; --color-gray-300: #454b5a;
+  --color-stone-400: #7d8494; --color-slate-400: #7d8494; --color-gray-400: #7d8494;
+  --color-stone-500: #9aa0ae; --color-slate-500: #9aa0ae; --color-gray-500: #9aa0ae;
+  --color-stone-600: #b6bbc7; --color-slate-600: #b6bbc7; --color-gray-600: #b6bbc7;
+  --color-stone-700: #cdd1da; --color-slate-700: #cdd1da; --color-gray-700: #cdd1da;
+  --color-stone-800: #e1e4ea; --color-slate-800: #e1e4ea; --color-gray-800: #e1e4ea;
+  --color-stone-900: #f1f3f6; --color-slate-900: #f1f3f6; --color-gray-900: #f1f3f6;
+  --color-stone-950: #ffffff;
+
+  --color-blue-50: #1a2440;
+  --color-blue-100: #223059;
+  --color-blue-700: #a9c1ff;
+  --color-red-50: #331c1f;
+  --color-red-200: #6b2f35;
+  --color-red-600: #f0706a;
+  --color-red-700: #f69a95;
+}
+
+/* White text on coloured buttons stays white. */
+html.dark .text-white { color: #ffffff; }
+/* Solid "ink" buttons turn light, so their text turns dark. */
+html.dark .bg-stone-900.text-white { color: #14161b; }
+/* Modal backdrops stay dark. */
+html.dark [class*="bg-stone-900/"] { background-color: rgb(0 0 0 / 0.6); }
+
+/* Fixed hex colours used in the components. */
+html.dark .bg-\[\#FCFCFC\] { background-color: #101218; }
+html.dark .bg-\[\#F3F3F3\],
+html.dark .bg-\[\#f4f4f5\],
+html.dark .bg-\[\#fafaf9\],
+html.dark .bg-\[\#F5F4EF\] { background-color: #1f232d; }
+html.dark .bg-\[\#EAF0FE\] { background-color: #222c49; }
+html.dark .text-\[\#1f2328\] { color: #e1e4ea; }
+html.dark [class*="from-[#FCFCFC]"] {
+  background-image: linear-gradient(to top, rgb(16 18 24 / 0.96), rgb(16 18 24 / 0.8), transparent);
+}
+html.dark .zaplo-sky-soft {
+  background:
+    radial-gradient(62% 48% at 50% 48%, rgb(59 107 245 / 0.18) 0%, rgb(59 107 245 / 0) 80%),
+    #101218;
+}
+
+/* The ring around the "New chat" plus stays white on its blue button. */
+html.dark .border-white\/80 { border-color: rgb(255 255 255 / 0.8); }
+
+html.dark {
+  --color-black: #ffffff;
+}
+
+html.dark .bg-white,
+html.dark .hover\:bg-white:hover {
+  background-color: #181b22;
+
+  
 }

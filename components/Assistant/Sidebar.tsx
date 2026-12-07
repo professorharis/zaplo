@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
 import {
   ChevronDown,
+  Clock,
   LogIn,
   MoreVertical,
   PanelLeft,
@@ -16,43 +16,94 @@ import {
   X,
 } from 'lucide-react';
 import { AvatarMenu } from '@/components/dashboard/AvatarMenu';
-import { AuthModal, type AuthMode } from './AuthModal';
+import { ZaploLogo } from './Brand';
+import type { AuthMode } from './AuthModal';
 import type { AvatarModalType } from '@/components/dashboard/AvatarMenu';
 import {
   FONT_BODY,
   FONT_HEADING,
-  SIDEBAR_BG,
   type HistoryEntry,
   type InputType,
 } from './types';
 
-// ── Real logo (put your file in public/) ─────────────────────────────────
-const LOGO_SRC = '/logo.png';
-const LOGO_ALT = 'Custos AI';
-
+const SIDEBAR_BG = 'bg-white';
+const BLUE = 'bg-[#3B6BF5] hover:bg-[#2F5BE0]';
 const PIN_ACTIVE_CLASS = 'text-stone-500 fill-stone-500';
-
-const ROW_HOVER = 'hover:bg-[#EBEBEB]';
-const ROW_ACTIVE = 'bg-[#E5E5E5]';
-
-// Compact row height (same as the reference): 40px on touch, 36px on desktop.
-// Shared by the real rows and the loading skeleton.
+const ROW_HOVER = 'hover:bg-slate-100/80';
+const ROW_ACTIVE = 'bg-[#EAF0FE]';
 const ROW_H = 'h-10 md:h-9';
-
-// Icon used for the "New scan" button (sidebar + collapsed rail).
-// Want something different? Swap this one line, e.g. ScanLine, ShieldPlus, SquarePlus.
-const NewScanIcon = Plus;
-
-// Shared icon look: thin, clean line icons
-const NAV_ICON = 'w-5 h-5 text-stone-700';
 const NAV_ICON_STROKE = 1.5;
 
-// How long a freshly-added title keeps its typing animation flag
-const FRESH_TITLE_MS = 3500;
+// =========================================================================
+// Tooltip (black background, white text)
+// =========================================================================
 
-// ─────────────────────────────────────────────────────────────────────────
-// Small helpers
-// ─────────────────────────────────────────────────────────────────────────
+type TipSide = 'right' | 'bottom' | 'bottom-end' | 'top';
+
+const TIP_POS: Record<TipSide, string> = {
+  right: 'left-full top-1/2 -translate-y-1/2 ml-2',
+  bottom: 'top-full left-1/2 -translate-x-1/2 mt-2',
+  'bottom-end': 'top-full right-0 mt-2',
+  top: 'bottom-full left-1/2 -translate-x-1/2 mb-2',
+};
+
+function Tooltip({
+  label,
+  side = 'right',
+  disabled = false,
+  className = '',
+  children,
+}: {
+  label: string;
+  side?: TipSide;
+  disabled?: boolean;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const [show, setShow] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const on = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setShow(true), 200);
+  };
+  const off = () => {
+    if (timer.current) clearTimeout(timer.current);
+    setShow(false);
+  };
+
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    []
+  );
+
+  return (
+    <span
+      className={`relative inline-flex ${className}`}
+      onMouseEnter={on}
+      onMouseLeave={off}
+      onFocus={on}
+      onBlur={off}
+      onMouseDown={off}
+    >
+      {children}
+      {show && !disabled && (
+        <span
+          role="tooltip"
+          className={`hidden md:block pointer-events-none absolute z-[80] whitespace-nowrap rounded-md bg-black px-2.5 py-1.5 text-[12px] font-medium leading-none text-white shadow-[0_4px_14px_rgba(0,0,0,0.25)] ${TIP_POS[side]}`}
+        >
+          {label}
+        </span>
+      )}
+    </span>
+  );
+}
+
+// =========================================================================
+// Loading Skeletons & Text Helpers
+// =========================================================================
 
 function HistorySkeletonRows({ count = 5 }: { count?: number }) {
   return (
@@ -84,42 +135,10 @@ function AvatarSkeleton({ expanded = false }: { expanded?: boolean }) {
   );
 }
 
-function TypingLabel({ text, animate }: { text: string; animate: boolean }) {
-  const [shown, setShown] = useState(animate ? '' : text);
-
-  useEffect(() => {
-    if (!animate) {
-      setShown(text);
-      return;
-    }
-    setShown('');
-    let i = 0;
-    const id = setInterval(() => {
-      i += 1;
-      setShown(text.slice(0, i));
-      if (i >= text.length) clearInterval(id);
-    }, 22);
-    return () => clearInterval(id);
-  }, [text, animate]);
-
-  return (
-    <span
-      className="block flex-1 min-w-0 overflow-hidden whitespace-nowrap"
-      style={{
-        WebkitMaskImage: 'linear-gradient(to right, #000 calc(100% - 26px), transparent)',
-        maskImage: 'linear-gradient(to right, #000 calc(100% - 26px), transparent)',
-      }}
-    >
-      {shown || '\u00A0'}
-    </span>
-  );
-}
-
 function escapeRegExp(s: string) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-// Bolds the part of a title that matches the search query
 function Highlight({ text, query }: { text: string; query: string }) {
   const q = query.trim();
   if (!q) return <>{text}</>;
@@ -139,9 +158,9 @@ function Highlight({ text, query }: { text: string; query: string }) {
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────
-// Search modal  (↑ ↓ to move, Enter to open, Esc to close)
-// ─────────────────────────────────────────────────────────────────────────
+// =========================================================================
+// Search Modal (Ctrl/Cmd + K)
+// =========================================================================
 
 function SearchModal({
   open,
@@ -185,7 +204,6 @@ function SearchModal({
     return () => window.removeEventListener('keydown', handler);
   }, [open, onClose]);
 
-  // keep the highlighted row visible while moving with the arrow keys
   useEffect(() => {
     if (!open) return;
     listRef.current
@@ -220,7 +238,7 @@ function SearchModal({
       className="fixed inset-0 z-[60] flex items-start justify-center pt-[10vh] sm:pt-[12vh] px-3 sm:px-4"
       role="dialog"
       aria-modal="true"
-      aria-label="Search scans"
+      aria-label="Search conversations"
     >
       <div className="absolute inset-0 bg-stone-900/30 backdrop-blur-[1px]" onClick={onClose} />
       <div
@@ -234,18 +252,19 @@ function SearchModal({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Search scans"
-            aria-label="Search scans"
+            placeholder="Search conversations"
+            aria-label="Search conversations"
             className="flex-1 min-w-0 bg-transparent outline-none border-none text-[16px] sm:text-[14.5px] text-stone-800 placeholder:text-stone-400"
           />
-          <button
-            onClick={onClose}
-            title="Close"
-            aria-label="Close search"
-            className="p-1 rounded-full text-stone-400 hover:bg-stone-100 hover:text-stone-700 transition-colors flex-shrink-0"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <Tooltip label="Close" side="bottom-end" className="flex-shrink-0">
+            <button
+              onClick={onClose}
+              aria-label="Close search"
+              className="p-1 rounded-full text-stone-400 hover:bg-stone-100 hover:text-stone-700 transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </Tooltip>
         </div>
 
         <div ref={listRef} className="max-h-[50vh] overflow-y-auto scyra-scroll py-1.5">
@@ -284,9 +303,9 @@ function SearchModal({
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────
-// Per-row ⋮ menu (hidden until row hover on desktop, always visible on touch)
-// ─────────────────────────────────────────────────────────────────────────
+// =========================================================================
+// History Row Actions Menu
+// =========================================================================
 
 function HistoryItemMenu({
   onShare,
@@ -336,21 +355,22 @@ function HistoryItemMenu({
 
   return (
     <div className="relative" ref={ref}>
-      <button
-        ref={btnRef}
-        onClick={handleToggle}
-        title="More options"
-        aria-label="More options"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        className={`p-1.5 rounded-md transition-all flex-shrink-0 focus-visible:opacity-100 ${
-          open
-            ? 'opacity-100 bg-stone-300/60 text-stone-800'
-            : 'md:opacity-0 md:group-hover:opacity-100 text-stone-400 hover:bg-stone-300/50 hover:text-stone-700'
-        }`}
-      >
-        <MoreVertical className="w-4 h-4" />
-      </button>
+      <Tooltip label="More options" side="bottom-end" disabled={open}>
+        <button
+          ref={btnRef}
+          onClick={handleToggle}
+          aria-label="More options"
+          aria-haspopup="menu"
+          aria-expanded={open}
+          className={`p-1.5 rounded-md transition-all flex-shrink-0 focus-visible:opacity-100 ${
+            open
+              ? 'opacity-100 bg-stone-300/60 text-stone-800'
+              : 'md:opacity-0 md:group-hover:opacity-100 text-stone-400 hover:bg-stone-300/50 hover:text-stone-700'
+          }`}
+        >
+          <MoreVertical className="w-4 h-4" />
+        </button>
+      </Tooltip>
       {open && (
         <div
           role="menu"
@@ -358,20 +378,51 @@ function HistoryItemMenu({
             openUp ? 'bottom-full mb-1' : 'top-full mt-1'
           }`}
         >
-          <button role="menuitem" onClick={(e) => { e.stopPropagation(); onShare(); setOpen(false); }} className={itemCls}>
+          <button
+            role="menuitem"
+            onClick={(e) => {
+              e.stopPropagation();
+              onShare();
+              setOpen(false);
+            }}
+            className={itemCls}
+          >
             <Share2 className="w-4 h-4 text-stone-500" strokeWidth={1.6} /> Share
           </button>
-          <button role="menuitem" onClick={(e) => { e.stopPropagation(); onPin(); setOpen(false); }} className={itemCls}>
-            <Pin className={`w-4 h-4 ${pinned ? PIN_ACTIVE_CLASS : 'text-stone-500'}`} strokeWidth={1.6} />
+          <button
+            role="menuitem"
+            onClick={(e) => {
+              e.stopPropagation();
+              onPin();
+              setOpen(false);
+            }}
+            className={itemCls}
+          >
+            <Pin
+              className={`w-4 h-4 ${pinned ? PIN_ACTIVE_CLASS : 'text-stone-500'}`}
+              strokeWidth={1.6}
+            />
             {pinned ? 'Unpin' : 'Pin'}
           </button>
-          <button role="menuitem" onClick={(e) => { e.stopPropagation(); onRename(); setOpen(false); }} className={itemCls}>
+          <button
+            role="menuitem"
+            onClick={(e) => {
+              e.stopPropagation();
+              onRename();
+              setOpen(false);
+            }}
+            className={itemCls}
+          >
             <Pencil className="w-4 h-4 text-stone-500" strokeWidth={1.6} /> Rename
           </button>
           <div className="my-1 h-px bg-black/5" />
           <button
             role="menuitem"
-            onClick={(e) => { e.stopPropagation(); onDelete(); setOpen(false); }}
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete();
+              setOpen(false);
+            }}
             className="w-full flex items-center gap-2.5 px-3.5 py-2.5 md:py-2 text-[13px] text-red-600 hover:bg-red-50 transition-colors"
           >
             <Trash2 className="w-4 h-4" strokeWidth={1.6} /> Delete
@@ -382,9 +433,9 @@ function HistoryItemMenu({
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────
-// Collapsed icon rail
-// ─────────────────────────────────────────────────────────────────────────
+// =========================================================================
+// Collapsed Icon Rail & Expanded Sidebar Contents
+// =========================================================================
 
 function RailButton({
   title,
@@ -396,41 +447,54 @@ function RailButton({
   children: React.ReactNode;
 }) {
   return (
-    <button
-      onClick={onClick}
-      title={title}
-      aria-label={title}
-      className={`w-10 h-10 flex items-center justify-center rounded-lg text-stone-600 ${ROW_HOVER} hover:text-stone-900 transition-colors`}
-    >
-      {children}
-    </button>
+    <Tooltip label={title} side="right">
+      <button
+        onClick={onClick}
+        aria-label={title}
+        className={`w-10 h-10 flex items-center justify-center rounded-lg text-stone-600 ${ROW_HOVER} hover:text-stone-900 transition-colors`}
+      >
+        {children}
+      </button>
+    </Tooltip>
   );
 }
 
-function IconRail({ onExpand, onNewScan, onSearch, user, userLoading, onLogout, onOpenModal, onOpenAuth }: any) {
+function IconRail({
+  onExpand,
+  onNewScan,
+  onSearch,
+  user,
+  userLoading,
+  onLogout,
+  onOpenModal,
+  onOpenAuth,
+}: any) {
   const isGuest = !userLoading && !user;
   return (
-    <div className={`w-[60px] xl:w-[64px] flex-shrink-0 ${SIDEBAR_BG} border-r border-black/5 flex flex-col items-center py-3 xl:py-4 gap-1 transition-all duration-300 ease-in-out h-full`}>
-      {/* Real logo → click to expand sidebar */}
-      <button
-        onClick={onExpand}
-        title="Expand sidebar"
-        aria-label="Expand sidebar"
-        className="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-stone-200/60 transition-colors flex-shrink-0"
-      >
-        <img
-          src={LOGO_SRC}
-          alt={LOGO_ALT}
-          className="w-8 h-8 object-contain select-none pointer-events-none"
-          draggable={false}
-        />
-      </button>
+    <div
+      className={`w-[60px] xl:w-[64px] flex-shrink-0 ${SIDEBAR_BG} border-r border-slate-100 flex flex-col items-center py-3 xl:py-4 gap-1 transition-all duration-300 ease-in-out h-full`}
+    >
+      <Tooltip label="Expand sidebar" side="right">
+        <button
+          onClick={onExpand}
+          aria-label="Expand sidebar"
+          className="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-stone-200/60 transition-colors flex-shrink-0"
+        >
+          <ZaploLogo className="w-8 h-8" />
+        </button>
+      </Tooltip>
       <div className="h-2 xl:h-3" />
-      <RailButton title="New scan" onClick={onNewScan}>
-        <NewScanIcon className="w-5 h-5" strokeWidth={NAV_ICON_STROKE} />
-      </RailButton>
+      <Tooltip label="New chat" side="right">
+        <button
+          onClick={onNewScan}
+          aria-label="New chat"
+          className={`w-10 h-10 flex items-center justify-center rounded-xl text-white transition-colors ${BLUE}`}
+        >
+          <Plus className="w-5 h-5" strokeWidth={1.8} />
+        </button>
+      </Tooltip>
       {!isGuest && (
-        <RailButton title="Search scans" onClick={onSearch}>
+        <RailButton title="Search chats" onClick={onSearch}>
           <Search className="w-5 h-5" strokeWidth={NAV_ICON_STROKE} />
         </RailButton>
       )}
@@ -448,10 +512,6 @@ function IconRail({ onExpand, onNewScan, onSearch, user, userLoading, onLogout, 
     </div>
   );
 }
-
-// ─────────────────────────────────────────────────────────────────────────
-// Expanded sidebar (desktop) / full-screen menu (mobile)
-// ─────────────────────────────────────────────────────────────────────────
 
 function SidebarContents({
   onToggle,
@@ -471,43 +531,13 @@ function SidebarContents({
   onHistoryDelete,
   onOpenAuth,
   showCollapse = true,
+  showSignup = false,
 }: any) {
-  const router = useRouter();
   const isGuest = !userLoading && !user;
   const [editingHistoryId, setEditingHistoryId] = useState<string | null>(null);
   const [editingValue, setEditingValue] = useState('');
   const editingOriginalRef = useRef('');
-
-  const seenIdsRef = useRef<Set<string>>(new Set());
-  const [freshIds, setFreshIds] = useState<Set<string>>(new Set());
-
-  // Newly added scans get the typing animation once, then the flag is cleared
-  useEffect(() => {
-    if (historyLoading) return;
-    const seen = seenIdsRef.current;
-    const newlyAdded: string[] = [];
-    for (const h of history as HistoryEntry[]) {
-      if (!seen.has(h.id)) newlyAdded.push(h.id);
-    }
-    if (newlyAdded.length === 0) return;
-
-    const isInitialLoad = seen.size === 0;
-    newlyAdded.forEach((id) => seen.add(id));
-    if (isInitialLoad) return;
-
-    setFreshIds((prev) => {
-      const next = new Set(prev);
-      newlyAdded.forEach((id) => next.add(id));
-      return next;
-    });
-    setTimeout(() => {
-      setFreshIds((prev) => {
-        const next = new Set(prev);
-        newlyAdded.forEach((id) => next.delete(id));
-        return next;
-      });
-    }, FRESH_TITLE_MS);
-  }, [history, historyLoading]);
+  const [historyOpen, setHistoryOpen] = useState(true);
 
   const commitRename = () => {
     const trimmed = editingValue.trim();
@@ -519,6 +549,7 @@ function SidebarContents({
 
   const pinnedItems = (history as HistoryEntry[]).filter((h) => h.pinned);
   const recentItems = (history as HistoryEntry[]).filter((h) => !h.pinned);
+  const showSkeleton = historyLoading && (history as HistoryEntry[]).length === 0;
 
   const renderRow = (h: HistoryEntry) => {
     const isActive = activeId === h.id;
@@ -540,23 +571,30 @@ function SidebarContents({
               if (e.key === 'Enter') commitRename();
               if (e.key === 'Escape') setEditingHistoryId(null);
             }}
-            aria-label="Rename scan"
+            aria-label="Rename conversation"
             className="flex-1 min-w-0 text-[16px] text-stone-800 bg-white rounded-lg px-2.5 py-1 outline-none border border-stone-200 focus:border-stone-400"
           />
         ) : (
           <button
             onClick={() => onSelectHistory(h.id)}
-            title={h.label}
             aria-current={isActive ? 'page' : undefined}
             className="flex-1 min-w-0 text-left h-full flex items-center"
           >
             <span
               className={`w-full text-[14px] leading-none min-w-0 flex items-center gap-1.5 ${
-                isActive ? 'text-stone-900' : 'text-stone-700'
+                isActive ? 'text-stone-900 font-medium' : 'text-stone-700'
               }`}
             >
               {h.pinned && <Pin className={`w-3 h-3 flex-shrink-0 ${PIN_ACTIVE_CLASS}`} />}
-              <TypingLabel text={h.label} animate={freshIds.has(h.id)} />
+              <span
+                className="block flex-1 min-w-0 overflow-hidden whitespace-nowrap"
+                style={{
+                  WebkitMaskImage: 'linear-gradient(to right, #000 calc(100% - 26px), transparent)',
+                  maskImage: 'linear-gradient(to right, #000 calc(100% - 26px), transparent)',
+                }}
+              >
+                {h.label}
+              </span>
             </span>
           </button>
         )}
@@ -577,126 +615,140 @@ function SidebarContents({
     );
   };
 
-  // Nav buttons: 15px regular text + thin 20px icon, compact row
-  const navBtn = `w-full flex items-center gap-3 px-3 ${ROW_H} rounded-lg text-[14.5px] font-normal text-stone-800 ${ROW_HOVER} transition-colors`;
-  const sectionLabel = 'px-3 pt-5 pb-1.5 text-[12.5px] font-normal text-stone-500';
+  const sectionLabel = 'px-3 pt-2.5 pb-1 text-[12px] font-medium text-slate-400';
 
   return (
     <aside
-      className={`w-full md:w-[270px] xl:w-[280px] flex-shrink-0 ${SIDEBAR_BG} border-r border-black/5 flex flex-col h-full transition-all duration-300 ease-in-out`}
+      className={`w-full md:w-[272px] flex-shrink-0 ${SIDEBAR_BG} border-r border-slate-100 flex flex-col h-full transition-all duration-300 ease-in-out`}
       style={{ fontFamily: FONT_BODY }}
     >
-      {/* Brand + collapse */}
-      <div className="pl-3.5 pr-2 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2 flex-shrink-0">
+      {/* Brand Header */}
+      <div className="pl-4 pr-3 pt-[max(1rem,env(safe-area-inset-top))] pb-3.5 flex items-center justify-between gap-2 flex-shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          <img
-            src={LOGO_SRC}
-            alt={LOGO_ALT}
-            className="w-8 h-8 object-contain flex-shrink-0 select-none pointer-events-none"
-            draggable={false}
-          />
+          <ZaploLogo className="w-7 h-7" />
           <span
-            className="font-normal text-stone-800 text-[21px] tracking-tight truncate"
+            className="font-semibold text-slate-900 text-[17px] tracking-tight truncate"
             style={{ fontFamily: FONT_HEADING }}
           >
-            Custos AI
+            Zaplo
           </span>
         </div>
-        <button
-          onClick={onToggle}
-          title={showCollapse ? 'Close sidebar' : 'Close menu'}
-          aria-label={showCollapse ? 'Close sidebar' : 'Close menu'}
-          className="w-9 h-9 flex items-center justify-center rounded-lg text-stone-500 hover:bg-[#EBEBEB] hover:text-stone-800 transition-colors flex-shrink-0"
-        >
-          {showCollapse ? (
-            <PanelLeft className="w-5 h-5" strokeWidth={NAV_ICON_STROKE} />
-          ) : (
-            <X className="w-5 h-5" strokeWidth={NAV_ICON_STROKE} />
-          )}
-        </button>
+        <Tooltip label={showCollapse ? 'Close sidebar' : 'Close menu'} side="bottom-end" className="flex-shrink-0">
+          <button
+            onClick={onToggle}
+            aria-label={showCollapse ? 'Close sidebar' : 'Close menu'}
+            className="w-9 h-9 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors"
+          >
+            {showCollapse ? <PanelLeft className="w-[18px] h-[18px]" strokeWidth={1.6} /> : <X className="w-5 h-5" strokeWidth={1.6} />}
+          </button>
+        </Tooltip>
       </div>
 
-      {/* Fixed nav */}
-      <nav className="px-2 space-y-0.5 flex-shrink-0">
-        <button onClick={onNewScan} className={navBtn}>
-          <NewScanIcon className={NAV_ICON} strokeWidth={NAV_ICON_STROKE} />
-          New scan
+      {/* Primary Actions */}
+      <div className="px-3 pb-3 space-y-2 flex-shrink-0">
+        <button
+          onClick={onNewScan}
+          className={`w-full h-10 rounded-xl text-white text-[14px] font-medium flex items-center justify-center gap-2 shadow-[0_1px_2px_rgba(59,107,245,0.3)] transition-colors ${BLUE}`}
+        >
+          <span className="w-[18px] h-[18px] rounded-full border border-white/80 flex items-center justify-center">
+            <Plus className="w-3 h-3" strokeWidth={2.2} />
+          </span>
+          New chat
         </button>
-        {isGuest ? (
-          <>
-            <button onClick={() => router.push('/terms')} className={navBtn}>
-              Terms
-            </button>
-            <button onClick={() => router.push('/privacy')} className={navBtn}>
-              Privacy
-            </button>
-          </>
-        ) : (
-          <button onClick={onSearch} className={navBtn}>
-            <Search className={NAV_ICON} strokeWidth={NAV_ICON_STROKE} />
-            <span className="flex-1 text-left">Search scans</span>
-            <kbd className="hidden md:inline text-[11px] text-stone-400 font-sans">Ctrl K</kbd>
+        {!isGuest && (
+          <button
+            onClick={onSearch}
+            className="w-full h-10 rounded-xl bg-slate-100/80 hover:bg-slate-100 px-3 flex items-center gap-2.5 text-[13.5px] text-slate-500 transition-colors"
+          >
+            <Search className="w-4 h-4" strokeWidth={1.7} />
+            <span className="flex-1 text-left">Search chats</span>
+            <kbd className="hidden md:inline text-[11px] text-slate-400 font-sans">Ctrl K</kbd>
           </button>
         )}
-      </nav>
+      </div>
 
-      {/* Scroll region */}
-      <div className="flex-1 min-h-0 overflow-y-auto scyra-scroll px-2 pb-3">
-        {isGuest ? null : historyLoading ? (
+      {/* Chat History List */}
+      <div className="flex-1 min-h-0 overflow-y-auto scyra-scroll px-3 pb-3">
+        {isGuest ? null : (
           <>
-            <p className={sectionLabel}>Recent</p>
-            <HistorySkeletonRows />
-          </>
-        ) : history.length === 0 ? (
-          <>
-            <p className={sectionLabel}>Recent</p>
-            <p className="px-3 py-2 text-[13.5px] text-stone-400">No scans yet</p>
-          </>
-        ) : (
-          <>
-            {pinnedItems.length > 0 && (
-              <>
-                <p className={sectionLabel}>Pinned</p>
-                <div className="space-y-0.5">{pinnedItems.map(renderRow)}</div>
-              </>
-            )}
-            {recentItems.length > 0 && (
-              <>
-                <button
-                  onClick={() => router.push('/dashboard?tab=history')}
-                  className={`${sectionLabel} flex items-center gap-1 text-left hover:text-stone-700 transition-colors`}
-                >
-                  Recent
-                  <ChevronDown className="w-3.5 h-3.5" strokeWidth={1.8} />
-                </button>
-                <div className="space-y-0.5">{recentItems.map(renderRow)}</div>
-              </>
+            <button
+              onClick={() => setHistoryOpen((o) => !o)}
+              aria-expanded={historyOpen}
+              className="w-full flex items-center gap-2.5 px-2 h-9 rounded-lg text-[14px] font-medium text-slate-800 hover:bg-slate-100/70 transition-colors"
+            >
+              <Clock className="w-[18px] h-[18px] text-slate-600" strokeWidth={1.6} />
+              <span className="flex-1 text-left">History</span>
+              <ChevronDown
+                className={`w-4 h-4 text-slate-400 transition-transform ${historyOpen ? '' : '-rotate-90'}`}
+              />
+            </button>
+
+            {historyOpen && (
+              <div className="ml-[18px] pl-1.5 border-l border-slate-200/80 mt-0.5">
+                {showSkeleton ? (
+                  <HistorySkeletonRows />
+                ) : history.length === 0 ? (
+                  <p className="px-3 py-2 text-[13.5px] text-slate-400">No conversations yet</p>
+                ) : (
+                  <>
+                    {pinnedItems.length > 0 && (
+                      <>
+                        <p className={sectionLabel}>Pinned</p>
+                        <div className="space-y-0.5">{pinnedItems.map(renderRow)}</div>
+                      </>
+                    )}
+                    {recentItems.length > 0 && (
+                      <>
+                        <p className={sectionLabel}>Recents</p>
+                        <div className="space-y-0.5">{recentItems.map(renderRow)}</div>
+                      </>
+                    )}
+                  </>
+                )}
+              </div>
             )}
           </>
         )}
       </div>
 
-      {/* Footer */}
-      <div className="px-2 py-3 border-t border-black/5 flex-shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      {/* User Footer */}
+      <div className="px-3 py-3 flex-shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-slate-100">
         {userLoading ? (
           <AvatarSkeleton expanded />
         ) : isGuest ? (
           <div className="flex flex-col gap-2.5 px-0.5">
-            <p className="px-1 text-[14px] leading-relaxed text-stone-500">
-              Log in to save your scans and chat history.
+            <p className="text-[12.5px] leading-snug text-slate-500">
+              Log in to save your chat history and continue your conversations on any device.
             </p>
+            {showSignup && (
+              <button
+                onClick={() => onOpenAuth('signup')}
+                className={`w-full h-10 rounded-xl text-[14px] font-medium text-white transition-colors ${BLUE}`}
+              >
+                Sign up
+              </button>
+            )}
             <button
               onClick={() => onOpenAuth('login')}
-              className="w-full h-10 rounded-lg border border-stone-300 text-[14px] font-normal text-stone-800 hover:bg-[#EBEBEB] transition-colors"
+              className="w-full h-10 rounded-xl border border-slate-200 bg-white text-[14px] font-medium text-slate-800 hover:bg-slate-50 hover:shadow-sm transition-all"
             >
               Log in
             </button>
-            <button
-              onClick={() => onOpenAuth('signup')}
-              className="w-full h-10 rounded-lg bg-stone-900 text-[14px] font-normal text-white hover:bg-stone-700 transition-colors"
-            >
-              Sign up
-            </button>
+            <div className="flex items-center justify-center gap-3 pt-0.5 text-[12px] text-slate-400">
+              <a
+                href="/terms"
+                className="hover:text-slate-600 transition-colors"
+              >
+                Terms
+              </a>
+              <span aria-hidden>·</span>
+              <a
+                href="/privacy"
+                className="hover:text-slate-600 transition-colors"
+              >
+                Privacy
+              </a>
+            </div>
           </div>
         ) : (
           <AvatarMenu user={user} onLogout={onLogout} onOpenModal={onOpenModal} expanded />
@@ -706,9 +758,9 @@ function SidebarContents({
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────
-// Public component
-// ─────────────────────────────────────────────────────────────────────────
+// =========================================================================
+// Main Sidebar Export (Desktop Rail/Drawer + Mobile Drawer)
+// =========================================================================
 
 export interface SidebarProps {
   collapsed: boolean;
@@ -719,6 +771,7 @@ export interface SidebarProps {
   userLoading?: boolean;
   onLogout: () => void;
   onOpenModal: (type: AvatarModalType) => void;
+  onOpenAuth: (mode: AuthMode) => void;
   history: HistoryEntry[];
   historyLoading?: boolean;
   activeId?: string | null;
@@ -742,6 +795,7 @@ export function Sidebar({
   userLoading = false,
   onLogout,
   onOpenModal,
+  onOpenAuth,
   history,
   historyLoading = false,
   activeId = null,
@@ -754,19 +808,8 @@ export function Sidebar({
   onCloseMobile,
 }: SidebarProps) {
   const [searchOpen, setSearchOpen] = useState(false);
-  const [authMode, setAuthMode] = useState<AuthMode | null>(null);
-  const [lastAuthMode, setLastAuthMode] = useState<AuthMode>('login');
 
-  const openAuth = (m: AuthMode) => {
-    setLastAuthMode(m);
-    setAuthMode(m);
-  };
-  const changeAuthMode = (m: AuthMode) => {
-    setLastAuthMode(m);
-    setAuthMode(m);
-  };
-
-  // Ctrl/Cmd + K opens search (logged-in users only)
+  // Open search modal on Ctrl/Cmd + K
   useEffect(() => {
     if (!user) return;
     const handler = (e: KeyboardEvent) => {
@@ -779,7 +822,7 @@ export function Sidebar({
     return () => window.removeEventListener('keydown', handler);
   }, [user]);
 
-  // Mobile menu: lock page scroll + close with Escape
+  // Lock background scroll while mobile drawer is open
   useEffect(() => {
     if (!mobileOpen) return;
     const prevOverflow = document.body.style.overflow;
@@ -806,7 +849,7 @@ export function Sidebar({
             userLoading={userLoading}
             onLogout={onLogout}
             onOpenModal={onOpenModal}
-            onOpenAuth={openAuth}
+            onOpenAuth={onOpenAuth}
           />
         ) : (
           <SidebarContents
@@ -825,15 +868,20 @@ export function Sidebar({
             onHistoryPin={onHistoryPin}
             onHistoryRename={onHistoryRename}
             onHistoryDelete={onHistoryDelete}
-            onOpenAuth={openAuth}
+            onOpenAuth={onOpenAuth}
             showCollapse
           />
         )}
       </div>
 
       {mobileOpen && (
-        <div className="md:hidden fixed inset-0 z-50">
-          <div className="relative z-10 h-[100dvh] w-full animate-[scyraSlideIn_0.2s_ease-out]">
+        <div className="md:hidden fixed inset-0 z-50 flex">
+          <div
+            className="fixed inset-0 bg-stone-900/35 backdrop-blur-[1px]"
+            onClick={onCloseMobile}
+            aria-hidden
+          />
+          <div className="relative z-10 h-[100dvh] w-[78vw] max-w-[300px] shadow-2xl animate-[scyraSlideIn_0.2s_ease-out]">
             <SidebarContents
               onToggle={onCloseMobile}
               onNewScan={() => {
@@ -860,10 +908,11 @@ export function Sidebar({
               onHistoryRename={onHistoryRename}
               onHistoryDelete={onHistoryDelete}
               onOpenAuth={(m: AuthMode) => {
-                openAuth(m);
+                onOpenAuth(m);
                 onCloseMobile();
               }}
               showCollapse={false}
+              showSignup
             />
           </div>
         </div>
@@ -877,13 +926,6 @@ export function Sidebar({
           onSelectHistory(id);
           onCloseMobile();
         }}
-      />
-
-      <AuthModal
-        open={authMode !== null}
-        mode={authMode ?? lastAuthMode}
-        onModeChange={changeAuthMode}
-        onClose={() => setAuthMode(null)}
       />
     </>
   );
