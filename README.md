@@ -1,36 +1,153 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Zaplo — Personal AI Assistant
+
+Zaplo is an AI-powered personal assistant designed to help users with everyday tasks, learning, writing, coding, research, and productivity.
+
+Built with Next.js, React, and TypeScript, Zaplo integrates the Groq API to deliver AI-powered conversations through a modern and responsive interface.
+
+**Live Website:** https://zaplo.vercel.app/
+
+## Features
+
+- **AI-Powered Conversations** — Get assistance with questions, learning, writing, coding, and planning.
+- **Streaming Responses** — Receive AI responses progressively.
+- **Web Search** — Access web-based information through the assistant.
+- **Document Support** — Upload and extract content from supported documents, including PDF and DOCX files.
+- **Image Support** — Process images for supported AI-assisted tasks.
+- **QR Code Scanning** — Detect and extract QR code information from images.
+- **Conversation History** — Access previous conversations.
+- **User Authentication** — Account authentication and user management.
+- **Conversation Titles** — Generate titles for conversations automatically.
+- **Responsive Design** — Use the assistant across desktop and mobile devices.
+
+## Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Next.js 16 | Full-stack React framework |
+| React 19 | User interface |
+| TypeScript | Type-safe development |
+| Tailwind CSS 4 | Styling |
+| Groq API | AI model integration |
+| Supabase | Database and authentication |
+| Vercel | Deployment |
+
+## Project Structure
+
+```text
+zaplo/
+├── app/
+│   ├── api/
+│   │   ├── ask-zaplo/
+│   │   ├── extract-file/
+│   │   └── generate-title/
+│   ├── privacy/
+│   └── terms/
+├── components/
+│   ├── Assistant/
+│   ├── dashboard/
+│   └── hooks/
+├── lib/
+│   ├── attachments.ts
+│   ├── groqSse.ts
+│   ├── masterPrompt.ts
+│   ├── supabase.ts
+│   └── webSearch.ts
+├── public/
+├── package.json
+└── README.md
+```
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+
+- Node.js
+- npm
+- Git
+
+### Installation
+
+Clone the repository:
+
+```bash
+git clone YOUR_GITHUB_REPOSITORY_URL
+```
+
+Navigate to the project directory:
+
+```bash
+cd zaplo
+```
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+### Environment Variables
+
+Create a `.env.local` file in the root directory.
+
+Configure the required environment variables:
+
+```env
+GROQ_API_KEY=your_groq_api_key
+
+NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
+
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+```
+
+Add any other environment variables required by your project configuration.
+
+**Security:** Never expose API secrets or commit your `.env.local` file to GitHub.
+
+### Run Development Server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Production Build
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run build
+```
 
-## Learn More
+Start the production server:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm run start
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## AI Integration
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Zaplo integrates with the Groq API to generate AI-powered responses using an existing language model.
 
-## Deploy on Vercel
+The application handles AI requests through its backend API and supports streaming responses.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Zaplo does not train its own AI model.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Database and Authentication
+
+Supabase is used for backend data management and authentication.
+
+## Deployment
+
+Zaplo is deployed on [Vercel](https://vercel.com/).
+
+To deploy your own instance, connect your GitHub repository to Vercel and configure the required environment variables.
+
+## Developer
+
+**Muhammad Haris**
+
+Computer Science Applicant  
+AI-Assisted Project Builder
+
+## License
+
+This project is provided for educational and demonstration purposes. No open-source reuse license is granted unless a separate license is added.
