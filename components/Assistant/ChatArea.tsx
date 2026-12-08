@@ -1202,7 +1202,13 @@ function ChatAreaInputBox({ value, onChange, onSubmit, onStop, onKeyDown, busy, 
       onDragOver={(e) => { if (e.dataTransfer?.types?.includes('Files')) { e.preventDefault(); setDragging(true); } }}
       onDragLeave={() => setDragging(false)}
       onDrop={(e) => { e.preventDefault(); setDragging(false); const dropped = e.dataTransfer?.files?.[0]; if (dropped) onAttachFile(dropped); }}
-      className={`${shake ? 'scyra-shake' : ''} bg-white rounded-[28px] border relative transition-all duration-200 ${shake ? 'border-red-300 shadow-[0_2px_12px_rgba(239,68,68,0.12)]' : dragging ? 'border-blue-400 ring-2 ring-blue-500/15 shadow-[0_4px_20px_rgba(47,102,245,0.12)]' : 'border-stone-200/75 shadow-[0_2px_16px_rgba(15,23,42,0.06)] focus-within:border-stone-300 focus-within:shadow-[0_4px_20px_rgba(15,23,42,0.09)]'}`}
+      className={`${shake ? 'scyra-shake' : ''} bg-white rounded-[24px] border relative transition-all duration-200 ${
+        shake
+          ? 'border-red-300 shadow-[0_2px_14px_rgba(239,68,68,0.12)]'
+          : dragging
+            ? 'border-blue-400 ring-2 ring-blue-500/15 shadow-[0_4px_20px_rgba(47,102,245,0.12)]'
+            : 'border-stone-200/85 shadow-[0_2px_16px_rgba(15,23,42,0.06)] focus-within:border-stone-300 focus-within:shadow-[0_4px_20px_rgba(15,23,42,0.09)]'
+      }`}
     >
       {fileInput(imageInputRef, 'image/*')}
       {fileInput(cameraInputRef, 'image/*', true)}
@@ -1214,11 +1220,12 @@ function ChatAreaInputBox({ value, onChange, onSubmit, onStop, onKeyDown, busy, 
         </div>
       )}
 
-      <div className="flex items-end gap-2.5 pl-2.5 pr-2 py-2">
+      {/* Single-row input + icon tools with clean screenshot-like typography */}
+      <div className="flex items-end gap-2 pl-2.5 pr-2.5 py-2">
         <div className="relative flex-shrink-0">
           <IconTooltip label="Attach file" align="left">
-            <button type="button" onClick={() => setAttachMenuOpen((o) => !o)} aria-label="Attach" aria-expanded={attachMenuOpen} className="w-9 h-9 rounded-full flex items-center justify-center text-stone-700 hover:text-stone-950 hover:bg-stone-100 transition-colors">
-              <Plus className="w-[20px] h-[20px]" strokeWidth={1.7} />
+            <button type="button" onClick={() => setAttachMenuOpen((o) => !o)} aria-label="Attach" aria-expanded={attachMenuOpen} className="w-9 h-9 rounded-full flex items-center justify-center text-stone-500 hover:text-stone-900 hover:bg-stone-100 transition-colors">
+              <Plus className="w-[19px] h-[19px]" strokeWidth={1.65} />
             </button>
           </IconTooltip>
           {attachMenuOpen && (
@@ -1241,30 +1248,33 @@ function ChatAreaInputBox({ value, onChange, onSubmit, onStop, onKeyDown, busy, 
         </div>
 
         <textarea
-          ref={textareaRef} value={value} dir={typed.dir}
+          ref={textareaRef}
+          value={value}
+          dir={typed.dir}
           onChange={(e) => onChange(e.target.value)}
           onPaste={(e) => { const pastedFile = e.clipboardData.files?.[0]; if (pastedFile) { e.preventDefault(); onAttachFile(pastedFile); } }}
-          onKeyDown={onKeyDown} placeholder="Message Zaplo" rows={1}
-          className="flex-1 min-w-0 bg-transparent px-0.5 py-1.5 border-none outline-none resize-none text-stone-900 placeholder:text-stone-400 leading-[1.5] text-[15.5px]"
+          onKeyDown={onKeyDown}
+          placeholder="Message Zaplo"
+          rows={1}
+          className="flex-1 min-w-0 bg-transparent px-1 py-1.5 border-none outline-none resize-none text-[15px] font-normal tracking-[-0.01em] leading-[24px] text-stone-900 placeholder:text-stone-400/90 placeholder:font-normal"
           style={{ fontFamily: typed.fontFamily, minHeight: 36, maxHeight: 160, overflowY: 'auto' }}
         />
 
         <IconTooltip label={webSearch ? 'Web search on' : 'Search the web'}>
-          <button type="button" onClick={onToggleWebSearch} aria-label="Search" aria-pressed={webSearch} className={`h-9 flex items-center gap-1.5 px-2.5 sm:px-3 rounded-full text-[13px] font-medium flex-shrink-0 transition-colors ${webSearch ? 'bg-blue-100 text-blue-700' : 'text-stone-500 hover:bg-stone-100 hover:text-stone-800'}`}>
-            <Globe className="w-4 h-4" /><span className="hidden sm:inline">Search</span>
+          <button type="button" onClick={onToggleWebSearch} aria-label="Search" aria-pressed={webSearch} className={`h-9 flex items-center gap-1.5 px-2.5 sm:px-3 rounded-full text-[13px] font-normal tracking-[-0.01em] flex-shrink-0 transition-colors ${webSearch ? 'bg-blue-100 text-blue-700' : 'text-stone-500 hover:bg-stone-100 hover:text-stone-800'}`}>
+            <Globe className="w-[15px] h-[15px]" strokeWidth={1.65} /><span className="hidden sm:inline">Search</span>
           </button>
         </IconTooltip>
 
         <IconTooltip label={busy ? 'Stop' : 'Send'} align="right">
           <button type="button" onClick={() => (busy ? onStop() : onSubmit())} disabled={!busy && !canSend} aria-label={busy ? 'Stop' : 'Send'} className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 transition-colors duration-150 ${busy || canSend ? 'bg-[#2F66F5] hover:bg-[#2557DB] text-white cursor-pointer' : 'bg-[#2F66F5]/40 text-white cursor-not-allowed'}`}>
-            {busy ? <Square className="w-3 h-3 text-white" fill="currentColor" strokeWidth={0} /> : <ArrowUp className="w-[18px] h-[18px] text-white" strokeWidth={2.1} />}
+            {busy ? <Square className="w-3 h-3 text-white" fill="currentColor" strokeWidth={0} /> : <ArrowUp className="w-[17px] h-[17px] text-white" strokeWidth={1.9} />}
           </button>
         </IconTooltip>
       </div>
     </div>
   );
 }
-
 export function ChatArea({
   messages, switchingHistory, scrollContainerRef, chatEndRef, header, headerProps,
   inputBox, chatInput, inputError, showDisclaimer, isMobile, isGuest,
@@ -1298,12 +1308,12 @@ export function ChatArea({
       )}
 
       <div className="flex-1 min-h-0 relative">
-        {/* Scrollable messages area: extends full height so text scrolls under both header & input box */}
+        {/* Scrollable messages area: extends full height so text scrolls under header & input box */}
         <div ref={scrollContainerRef} className="absolute inset-0 overflow-y-auto scyra-scroll">
           {switchingHistory ? (
             <ChatSwitchSkeleton />
           ) : (
-            <div className="px-3 sm:px-5 pt-[calc(4rem+env(safe-area-inset-top))] sm:pt-[calc(68px+env(safe-area-inset-top))] pb-36 sm:pb-40">
+            <div className="px-3 sm:px-5 pt-[calc(4rem+env(safe-area-inset-top))] sm:pt-[calc(68px+env(safe-area-inset-top))] pb-32 sm:pb-36">
               <div className="max-w-3xl mx-auto space-y-5 sm:space-y-6">
                 {messages.map((turn, i) =>
                   turn.role === 'user' ? (
@@ -1342,18 +1352,20 @@ export function ChatArea({
           )}
         </div>
 
-        {/* Floating input box: expanded slightly wider than text, with blur only at the bottom area underneath */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-2 sm:px-3.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          {/* Bottom frosted blur strip: starts behind the input box (no blur above it) and blurs text scrolling at the bottom */}
+        {/* Bottom input box + disclaimer below it with bottom blur */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-2 sm:px-3.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+          {/* Frosted blur behind bottom strip so scrolling text blurs neatly under disclaimer */}
           <div
             aria-hidden
-            className="absolute inset-x-0 top-6 bottom-0 bg-[#FCFCFC]/65 backdrop-blur-md backdrop-saturate-150 supports-[backdrop-filter]:bg-[#FCFCFC]/50"
+            className="absolute inset-x-0 top-7 bottom-0 bg-[#FCFCFC]/65 backdrop-blur-md backdrop-saturate-150 supports-[backdrop-filter]:bg-[#FCFCFC]/50"
           />
-          <div className="relative z-10 pointer-events-auto w-full max-w-[788px] mx-auto">
-            {chatInput ? <ChatAreaInputBox {...chatInput} /> : inputBox}
-            {inputError && <p className="text-[13px] text-red-500 mt-2 ml-3 font-medium">{inputError}</p>}
+          <div className="relative z-10 w-full max-w-[788px] mx-auto">
+            {inputError && <p className="pointer-events-auto text-[13px] text-red-500 mb-1.5 ml-3 font-medium">{inputError}</p>}
+            <div className="pointer-events-auto">
+              {chatInput ? <ChatAreaInputBox {...chatInput} /> : inputBox}
+            </div>
             {(showDisclaimer || !isMobile) && (
-              <p className="text-center text-[12px] text-stone-400 mt-2" style={{ fontFamily: FONT_BODY }}>
+              <p className="text-center text-[11.5px] sm:text-[12px] text-stone-400 mt-1.5 leading-snug" style={{ fontFamily: FONT_BODY }}>
                 {isGuest ? 'Log in to save this chat. ' : ''}AI can make mistakes. Double-check important information.
               </p>
             )}
