@@ -1356,13 +1356,10 @@ export function ChatArea({
           )}
         </div>
 
-        {/* Bottom input box + disclaimer below it with bottom blur */}
+        {/* Bottom input box + disclaimer over a light white fade */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-2 sm:px-3.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-          {/* Frosted blur behind bottom strip so scrolling text blurs neatly under disclaimer */}
-          <div
-            aria-hidden
-            className="absolute inset-x-0 top-7 bottom-0 bg-[#FCFCFC]/65 backdrop-blur-md backdrop-saturate-150 supports-[backdrop-filter]:bg-[#FCFCFC]/50"
-          />
+          {/* Light white fade: text scrolls under the input box and stays faintly visible */}
+          <div aria-hidden="true" className="absolute inset-x-0 top-0 bottom-0 bg-gradient-to-t from-[#FCFCFC] via-[#FCFCFC]/85 to-[#FCFCFC]/0" />
           <div className="relative z-10 w-full max-w-[788px] mx-auto">
             {inputError && <p className="pointer-events-auto text-[13px] text-red-500 mb-1.5 ml-3 font-medium">{inputError}</p>}
             <div className="pointer-events-auto">
