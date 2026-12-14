@@ -60,8 +60,8 @@ import {
   type InputAttachmentItem,
   type SuggestionStyle,
 } from './ChatArea';
-import { ZaploHeroIcon, ZaploLogo } from './Brand';
-import { FONT_BODY, FONT_HEADING, getMessageTypography, type HistoryEntry } from './types';
+import { ZaploHeroIcon } from './Brand';
+import { FONT_BODY, getMessageTypography, type HistoryEntry } from './types';
 
 type LiveMessage = ChatTurn;
 type AuthSession = Parameters<Parameters<typeof supabase.auth.onAuthStateChange>[0]>[1];
@@ -1423,8 +1423,8 @@ export const MainArea: React.FC<{ initial?: InitialMessage }> = ({ initial }) =>
   const showDisclaimer = replyComplete && messages.length > 0;
 
   const headerBar = (
-    <div className="flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 pt-[max(0.65rem,env(safe-area-inset-top))] pb-2 min-h-[56px] sm:min-h-[60px] flex-shrink-0 bg-transparent">
-      <div className="flex items-center gap-1.5 min-w-0 flex-1">
+    <div className="pointer-events-none flex items-center justify-between gap-2 px-2 pt-[max(0.5rem,env(safe-area-inset-top))] bg-transparent">
+      <div className="pointer-events-auto flex items-center gap-1.5 min-w-0">
         <IconTooltip label="Open menu" side="bottom" align="left">
           <button
             type="button"
@@ -1435,17 +1435,6 @@ export const MainArea: React.FC<{ initial?: InitialMessage }> = ({ initial }) =>
             <HamburgerIcon />
           </button>
         </IconTooltip>
-        {!hasStartedConversation && (
-          <div className="md:hidden flex items-center gap-2 min-w-0">
-            <ZaploLogo className="w-7 h-7" />
-            <span
-              className="text-[18px] font-semibold tracking-tight truncate text-slate-900"
-              style={{ fontFamily: FONT_HEADING }}
-            >
-              Zaplo
-            </span>
-          </div>
-        )}
         {hasStartedConversation && (
           <span
             key={topHeaderLabel}
@@ -1458,7 +1447,7 @@ export const MainArea: React.FC<{ initial?: InitialMessage }> = ({ initial }) =>
         )}
       </div>
 
-      <div className="flex items-center gap-1.5 flex-shrink-0">
+      <div className="pointer-events-auto ml-auto flex items-center gap-1.5 flex-shrink-0">
         {isGuest && (
           <div className="hidden md:flex items-center gap-2">
             <button
@@ -1570,11 +1559,11 @@ export const MainArea: React.FC<{ initial?: InitialMessage }> = ({ initial }) =>
         />
 
         <div
-          className={`flex flex-col min-w-0 min-h-0 flex-1 overflow-hidden transition-colors duration-300 ${
+          className={`relative flex flex-col min-w-0 min-h-0 flex-1 overflow-hidden transition-colors duration-300 ${
             hasStartedConversation ? 'bg-[#FCFCFC]' : 'zaplo-sky-soft'
           }`}
         >
-          {!hasStartedConversation && headerBar}
+          {!hasStartedConversation && <div className="absolute top-0 inset-x-0 z-20 pointer-events-none">{headerBar}</div>}
 
           {!hasStartedConversation ? (
             <div className="flex-1 min-h-0 flex flex-col items-center justify-between sm:justify-center px-3 sm:px-6 pt-2 pb-[max(0.85rem,env(safe-area-inset-bottom))]">

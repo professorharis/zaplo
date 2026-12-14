@@ -833,8 +833,8 @@ export function ChatHeaderActions({ title = 'New chat', pinned = false, isMobile
 
 export function ChatHeader({ title = 'New chat', pinned = false, isMobile = false, onToggleSidebar, onShare, onNewChat, onRename, onPin, onDelete, onOpenDocument, onOpenPresentation }: ChatAreaHeaderProps) {
   return (
-    <header className="h-12 sm:h-13 px-2.5 sm:px-4 flex items-center justify-between gap-2 flex-shrink-0">
-      <div className="flex items-center gap-1.5 min-w-0">
+    <header className="pointer-events-none px-2 pt-[max(0.5rem,env(safe-area-inset-top))] flex items-center justify-between gap-2">
+      <div className="pointer-events-auto flex items-center gap-1.5 min-w-0">
         {onToggleSidebar && (
           <IconTooltip label="Open menu" side="bottom" align="left">
             <button type="button" onClick={onToggleSidebar} aria-label="Open menu" className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 text-stone-700 hover:text-stone-950 hover:bg-stone-200/60 transition-colors">
@@ -844,7 +844,9 @@ export function ChatHeader({ title = 'New chat', pinned = false, isMobile = fals
         )}
         <span className="text-[14.5px] font-medium text-stone-800 truncate px-1" style={{ fontFamily: FONT_BODY }}>{title}</span>
       </div>
-      <ChatHeaderActions title={title} pinned={pinned} isMobile={isMobile} onShare={onShare} onNewChat={onNewChat} onRename={onRename} onPin={onPin} onDelete={onDelete} onOpenDocument={onOpenDocument} onOpenPresentation={onOpenPresentation} />
+      <div className="pointer-events-auto ml-auto flex-shrink-0">
+        <ChatHeaderActions title={title} pinned={pinned} isMobile={isMobile} onShare={onShare} onNewChat={onNewChat} onRename={onRename} onPin={onPin} onDelete={onDelete} onOpenDocument={onOpenDocument} onOpenPresentation={onOpenPresentation} />
+      </div>
     </header>
   );
 }
@@ -1300,9 +1302,11 @@ export function ChatArea({
 }) {
   return (
     <div className="flex-1 min-h-0 flex flex-col relative overflow-hidden bg-[#FCFCFC]">
-      {/* Blurred glass header: chat text scrolls and blurs underneath it */}
+      {/* Header controls float directly on the screen */}
       {(header || headerProps) && (
-        <div className="absolute top-0 inset-x-0 z-30 bg-[#FCFCFC]/60 backdrop-blur-xl backdrop-saturate-150 supports-[backdrop-filter]:bg-[#FCFCFC]/45 border-b border-black/[0.04]">
+        <div className="absolute top-0 inset-x-0 z-30 pointer-events-none pb-2">
+          {/* ChatGPT-style soft blur: fades out downwards, no border or hard edge */}
+          <div aria-hidden="true" className="absolute inset-x-0 top-0 -bottom-4 -z-10 bg-gradient-to-b from-[#FCFCFC] via-[#FCFCFC]/80 to-transparent backdrop-blur-md [mask-image:linear-gradient(to_bottom,black_60%,transparent)] [-webkit-mask-image:linear-gradient(to_bottom,black_60%,transparent)]" />
           {header ?? (headerProps ? <ChatHeader {...headerProps} isMobile={headerProps.isMobile ?? isMobile} /> : null)}
         </div>
       )}
